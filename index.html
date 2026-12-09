@@ -1,0 +1,1838 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Сад для Хадии — Секретная стеклянная оранжерея</title>
+  <meta name="description" content="Секретная стеклянная оранжерея и сад Хадии на рассвете — интерактивная 3D-история." />
+
+  <!-- Google Fonts: Editorial Serif + Humanist Sans with full Cyrillic -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Manrope:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-moss: #0f1d17;
+      --bg-canopy: #172b21;
+      --bronze: #3b2f26;
+      --dawn-peach: #f2c6a0;
+      --amber-glow: #e5a158;
+      --blossom-rose: #e8b4b8;
+      --cream-text: #f6efe4;
+      --cream-muted: rgba(246, 239, 228, 0.78);
+      --ink-dark: #1d261f;
+      --ink-muted: #465249;
+      --parchment-bg: rgba(249, 242, 231, 0.84);
+      --dark-glass-bg: rgba(15, 29, 23, 0.62);
+      --border-warm: rgba(242, 198, 160, 0.3);
+      --border-parchment: rgba(114, 88, 63, 0.22);
+      --shadow-soft: 0 24px 60px rgba(6, 14, 10, 0.45);
+      --font-serif: 'Cormorant Garamond', Georgia, serif;
+      --font-sans: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+      --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      background-color: var(--bg-moss);
+      color: var(--cream-text);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overflow-x: hidden;
+    }
+
+    body {
+      background-color: var(--bg-moss);
+      min-height: 100vh;
+      overflow-x: hidden;
+      line-height: 1.65;
+    }
+
+    /* Fixed 3D WebGL Canvas */
+    #garden-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      display: block;
+      touch-action: pan-y;
+    }
+
+    /* Subtle dawn vignette overlay for readability without muddying 3D */
+    .vignette-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse at 50% 45%, transparent 45%, rgba(10, 20, 15, 0.48) 100%),
+        linear-gradient(to bottom, rgba(15, 29, 23, 0.28) 0%, transparent 20%, transparent 78%, rgba(12, 24, 18, 0.55) 100%);
+      transition: opacity 0.8s var(--ease-out-expo);
+    }
+
+    /* Top Control Bar */
+    .top-bar {
+      position: fixed;
+      top: max(18px, env(safe-area-inset-top));
+      left: max(18px, env(safe-area-inset-left));
+      right: max(18px, env(safe-area-inset-right));
+      z-index: 40;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    .brand-mark {
+      pointer-events: auto;
+      font-family: var(--font-serif);
+      font-size: 1.125rem;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      color: var(--cream-text);
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: rgba(15, 29, 23, 0.48);
+      border: 1px solid var(--border-warm);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      transition: opacity 0.5s ease, transform 0.5s var(--ease-out-expo);
+    }
+
+    .garden-only-btn {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      border: 1px solid var(--border-warm);
+      background: rgba(15, 29, 23, 0.56);
+      color: var(--cream-text);
+      font-family: var(--font-sans);
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      transition: background-color 0.3s ease, border-color 0.3s ease, transform 0.25s ease;
+    }
+
+    .garden-only-btn:hover,
+    .garden-only-btn:focus-visible {
+      background: rgba(242, 198, 160, 0.18);
+      border-color: var(--dawn-peach);
+      outline: none;
+    }
+
+    .garden-only-btn:active {
+      transform: scale(0.97);
+    }
+
+    .garden-only-btn svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+
+    /* Garden-only state */
+    body.garden-only .ui-layer,
+    body.garden-only .brand-mark,
+    body.garden-only .markers-layer,
+    body.garden-only .scroll-progress {
+      opacity: 0;
+      pointer-events: none;
+      visibility: hidden;
+    }
+
+    body.garden-only .vignette-overlay {
+      opacity: 0.35;
+    }
+
+    body.garden-only #garden-canvas {
+      touch-action: none;
+    }
+
+    /* Subtle vertical progress indicator */
+    .scroll-progress {
+      position: fixed;
+      right: 22px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 30;
+      width: 2px;
+      height: 120px;
+      background: rgba(246, 239, 228, 0.14);
+      border-radius: 2px;
+      overflow: hidden;
+      pointer-events: none;
+      transition: opacity 0.5s ease;
+    }
+
+    .scroll-progress-bar {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(to bottom, var(--dawn-peach), var(--amber-glow));
+      transform-origin: top center;
+      transform: scaleY(0);
+    }
+
+    @media (max-width: 768px) {
+      .scroll-progress {
+        display: none;
+      }
+    }
+
+    /* 3D Projected Interactive Hotspot Markers */
+    .markers-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+      transition: opacity 0.45s ease;
+    }
+
+    .hotspot-marker {
+      position: absolute;
+      top: 0;
+      left: 0;
+      transform: translate(-50%, -50%);
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 14px 6px 8px;
+      min-height: 44px;
+      border-radius: 999px;
+      border: 1px solid rgba(242, 198, 160, 0.45);
+      background: rgba(15, 29, 23, 0.62);
+      color: var(--cream-text);
+      font-family: var(--font-sans);
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+      transition: opacity 0.45s ease, background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+      will-change: transform, opacity;
+    }
+
+    .hotspot-marker:hover,
+    .hotspot-marker:focus-visible {
+      background: rgba(249, 242, 231, 0.92);
+      color: var(--ink-dark);
+      border-color: var(--dawn-peach);
+      box-shadow: 0 12px 32px rgba(229, 161, 88, 0.35);
+      outline: none;
+    }
+
+    .hotspot-marker.is-hidden {
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+
+    .hotspot-dot {
+      position: relative;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #fff7eb 0%, var(--dawn-peach) 55%, var(--amber-glow) 100%);
+      box-shadow: 0 0 12px rgba(242, 198, 160, 0.9);
+      flex-shrink: 0;
+    }
+
+    .hotspot-dot::after {
+      content: '';
+      position: absolute;
+      inset: -5px;
+      border-radius: 50%;
+      border: 1px solid rgba(242, 198, 160, 0.65);
+      animation: pulseBud 2.6s ease-out infinite;
+    }
+
+    @keyframes pulseBud {
+      0% { transform: scale(0.8); opacity: 0.9; }
+      100% { transform: scale(1.9); opacity: 0; }
+    }
+
+    @media (max-width: 640px) {
+      .hotspot-marker {
+        padding: 6px 11px 6px 7px;
+        font-size: 0.78rem;
+        gap: 7px;
+      }
+    }
+
+    /* Hotspot Focus Note Modal / Card */
+    .spot-note-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 35;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 24px 20px max(28px, env(safe-area-inset-bottom));
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.45s var(--ease-out-expo);
+    }
+
+    @media (min-width: 768px) {
+      .spot-note-backdrop {
+        align-items: center;
+        justify-content: flex-end;
+        padding-right: clamp(32px, 6vw, 96px);
+      }
+    }
+
+    .spot-note-backdrop.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .spot-note-card {
+      width: 100%;
+      max-width: 440px;
+      padding: clamp(24px, 4vw, 36px);
+      border-radius: 24px;
+      background: var(--parchment-bg);
+      color: var(--ink-dark);
+      border: 1px solid var(--border-parchment);
+      backdrop-filter: blur(20px) saturate(130%);
+      -webkit-backdrop-filter: blur(20px) saturate(130%);
+      box-shadow: var(--shadow-soft);
+      transform: translateY(24px) scale(0.97);
+      transition: transform 0.55s var(--ease-out-expo);
+    }
+
+    .spot-note-backdrop.is-open .spot-note-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .spot-nickname {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: 1.35rem;
+      font-weight: 500;
+      color: #8c5332;
+      margin-bottom: 6px;
+    }
+
+    .spot-title {
+      font-family: var(--font-serif);
+      font-size: clamp(1.75rem, 3vw, 2.2rem);
+      font-weight: 600;
+      line-height: 1.15;
+      color: var(--ink-dark);
+      margin-bottom: 14px;
+    }
+
+    .spot-message {
+      font-size: 1rem;
+      line-height: 1.72;
+      color: var(--ink-muted);
+      margin-bottom: 24px;
+    }
+
+    .spot-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .btn-back-garden {
+      min-height: 44px;
+      padding: 10px 20px;
+      border-radius: 999px;
+      border: 1px solid rgba(30, 38, 31, 0.2);
+      background: var(--ink-dark);
+      color: var(--cream-text);
+      font-family: var(--font-sans);
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 0.25s ease, transform 0.2s ease;
+    }
+
+    .btn-back-garden:hover,
+    .btn-back-garden:focus-visible {
+      background: #2e3d32;
+      outline: none;
+    }
+
+    .spot-nav-group {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-spot-nav {
+      min-width: 44px;
+      min-height: 44px;
+      border-radius: 50%;
+      border: 1px solid rgba(30, 38, 31, 0.18);
+      background: rgba(255, 255, 255, 0.55);
+      color: var(--ink-dark);
+      font-size: 1.1rem;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: background-color 0.25s ease;
+    }
+
+    .btn-spot-nav:hover,
+    .btn-spot-nav:focus-visible {
+      background: rgba(255, 255, 255, 0.9);
+      outline: none;
+    }
+
+    /* Main Scrollable Storytelling Layer */
+    .ui-layer {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      transition: opacity 0.55s ease;
+      pointer-events: none;
+    }
+
+    .section {
+      min-height: 100vh;
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: clamp(88px, 12vh, 130px) clamp(20px, 5vw, 64px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    /* Section 1: Hero Entrance */
+    .hero-section {
+      align-items: flex-start;
+      min-height: 105vh;
+    }
+
+    .hero-panel {
+      pointer-events: auto;
+      max-width: 600px;
+      padding: clamp(28px, 5vw, 48px);
+      border-radius: 28px;
+      background: linear-gradient(145deg, rgba(16, 31, 24, 0.72), rgba(22, 41, 32, 0.54));
+      border: 1px solid var(--border-warm);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: var(--shadow-soft);
+    }
+
+    .hero-title {
+      font-family: var(--font-serif);
+      font-size: clamp(2.85rem, 7vw, 4.75rem);
+      font-weight: 500;
+      line-height: 1.04;
+      letter-spacing: -0.015em;
+      color: var(--cream-text);
+      margin-bottom: 18px;
+    }
+
+    .hero-subtitle {
+      font-size: clamp(1.05rem, 2.2vw, 1.25rem);
+      font-weight: 300;
+      color: var(--cream-muted);
+      max-width: 44ch;
+      margin-bottom: 30px;
+    }
+
+    .cta-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      min-height: 50px;
+      padding: 13px 28px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 232, 206, 0.5);
+      background: linear-gradient(135deg, #f2c6a0 0%, #e5a158 100%);
+      color: #1f1710;
+      font-family: var(--font-sans);
+      font-size: 0.98rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 12px 30px rgba(229, 161, 88, 0.28);
+      transition: transform 0.3s var(--ease-out-expo), box-shadow 0.3s ease, filter 0.3s ease;
+    }
+
+    .cta-primary:hover,
+    .cta-primary:focus-visible {
+      transform: translateY(-2px);
+      box-shadow: 0 16px 36px rgba(229, 161, 88, 0.42);
+      filter: brightness(1.04);
+      outline: none;
+    }
+
+    .cta-primary:active {
+      transform: translateY(0) scale(0.98);
+    }
+
+    /* Section 2: Conservatory Corners Guide */
+    .corners-section {
+      min-height: 115vh;
+      justify-content: space-between;
+      padding-top: 110px;
+      padding-bottom: 110px;
+    }
+
+    .corners-intro {
+      pointer-events: auto;
+      max-width: 520px;
+      padding: clamp(22px, 4vw, 34px);
+      border-radius: 24px;
+      background: var(--dark-glass-bg);
+      border: 1px solid var(--border-warm);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: var(--shadow-soft);
+    }
+
+    .section-heading {
+      font-family: var(--font-serif);
+      font-size: clamp(2rem, 4.5vw, 3.1rem);
+      font-weight: 500;
+      line-height: 1.12;
+      color: var(--cream-text);
+      margin-bottom: 12px;
+    }
+
+    .section-lead {
+      font-size: 0.98rem;
+      color: var(--cream-muted);
+      margin-bottom: 20px;
+    }
+
+    .corners-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .corner-pill {
+      min-height: 40px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(242, 198, 160, 0.32);
+      background: rgba(246, 239, 228, 0.08);
+      color: var(--cream-text);
+      font-family: var(--font-sans);
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+    }
+
+    .corner-pill:hover,
+    .corner-pill:focus-visible {
+      background: var(--parchment-bg);
+      color: var(--ink-dark);
+      border-color: var(--dawn-peach);
+      outline: none;
+    }
+
+    /* Section 3: Little Details Cards */
+    .details-section {
+      min-height: 110vh;
+    }
+
+    .details-header {
+      pointer-events: auto;
+      max-width: 620px;
+      margin-bottom: 36px;
+      padding: 22px 28px;
+      border-radius: 22px;
+      background: var(--dark-glass-bg);
+      border: 1px solid var(--border-warm);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    .details-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: clamp(16px, 2.5vw, 26px);
+      perspective: 1000px;
+    }
+
+    @media (max-width: 768px) {
+      .details-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .detail-card {
+      pointer-events: auto;
+      position: relative;
+      padding: clamp(24px, 3.5vw, 34px);
+      border-radius: 24px;
+      background: var(--parchment-bg);
+      color: var(--ink-dark);
+      border: 1px solid var(--border-parchment);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 20px 44px rgba(8, 18, 13, 0.34);
+      transform-style: preserve-3d;
+      transition: transform 0.35s var(--ease-out-expo), box-shadow 0.35s ease;
+    }
+
+    .detail-card:hover {
+      box-shadow: 0 28px 58px rgba(8, 18, 13, 0.44);
+    }
+
+    .detail-card-title {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.6vw, 1.9rem);
+      font-weight: 600;
+      color: var(--ink-dark);
+      margin-bottom: 10px;
+    }
+
+    .detail-card-text {
+      font-size: 0.98rem;
+      line-height: 1.7;
+      color: var(--ink-muted);
+    }
+
+    /* Section 4: Evening Light & Final Confession */
+    .finale-section {
+      min-height: 100vh;
+      align-items: center;
+      text-align: center;
+      padding-bottom: 120px;
+    }
+
+    .finale-panel {
+      pointer-events: auto;
+      max-width: 640px;
+      padding: clamp(30px, 5vw, 52px);
+      border-radius: 30px;
+      background: linear-gradient(155deg, rgba(16, 30, 23, 0.78), rgba(29, 44, 34, 0.64));
+      border: 1px solid var(--border-warm);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: var(--shadow-soft);
+    }
+
+    .finale-panel .section-lead {
+      margin-left: auto;
+      margin-right: auto;
+      max-width: 46ch;
+    }
+
+    .finale-confession {
+      margin-top: 28px;
+      padding-top: 26px;
+      border-top: 1px solid rgba(242, 198, 160, 0.25);
+      display: none;
+      opacity: 0;
+    }
+
+    .finale-confession.is-revealed {
+      display: block;
+    }
+
+    .confession-quote {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 3vw, 2.1rem);
+      font-style: italic;
+      line-height: 1.38;
+      color: var(--dawn-peach);
+      margin-bottom: 14px;
+    }
+
+    .confession-body {
+      font-size: 1rem;
+      line-height: 1.75;
+      color: var(--cream-muted);
+    }
+
+    /* Reduced motion accessibility */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 3D Conservatory Canvas -->
+  <canvas id="garden-canvas" aria-label="Интерактивная 3D-оранжерея для Хадии"></canvas>
+  <div class="vignette-overlay" aria-hidden="true"></div>
+
+  <!-- Top Controls -->
+  <header class="top-bar">
+    <div class="brand-mark">Оранжерея Хадии</div>
+    <button type="button" class="garden-only-btn" id="gardenOnlyBtn" aria-pressed="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"></path>
+        <circle cx="12" cy="12" r="3"></circle>
+      </svg>
+      <span id="gardenOnlyLabel">Только сад</span>
+    </button>
+  </header>
+
+  <!-- Scroll Progress -->
+  <div class="scroll-progress" aria-hidden="true">
+    <div class="scroll-progress-bar" id="scrollProgressBar"></div>
+  </div>
+
+  <!-- 3D Projected Hotspot Markers -->
+  <div class="markers-layer" id="markersLayer" aria-label="Уголки оранжереи"></div>
+
+  <!-- Focused Hotspot Note Card -->
+  <div class="spot-note-backdrop" id="spotNoteBackdrop" role="dialog" aria-modal="true" aria-labelledby="spotNoteTitle">
+    <article class="spot-note-card">
+      <div class="spot-nickname" id="spotNoteNickname"></div>
+      <h3 class="spot-title" id="spotNoteTitle"></h3>
+      <p class="spot-message" id="spotNoteMessage"></p>
+      <div class="spot-actions">
+        <button type="button" class="btn-back-garden" id="btnBackGarden">Вернуться в сад</button>
+        <div class="spot-nav-group">
+          <button type="button" class="btn-spot-nav" id="btnPrevSpot" aria-label="Предыдущий уголок">&#8592;</button>
+          <button type="button" class="btn-spot-nav" id="btnNextSpot" aria-label="Следующий уголок">&#8594;</button>
+        </div>
+      </div>
+    </article>
+  </div>
+
+  <!-- Scroll-Storytelling Content -->
+  <main class="ui-layer" id="uiLayer">
+    <!-- Section 1: Entrance -->
+    <section class="section hero-section" id="sec-entrance">
+      <div class="hero-panel">
+        <h1 class="hero-title">Сад для Хадии</h1>
+        <p class="hero-subtitle">Место, где всегда тепло, светло и спокойно</p>
+        <button type="button" class="cta-primary" id="enterGardenBtn">
+          <span>Войти внутрь</span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <polyline points="19 12 12 19 5 12"></polyline>
+          </svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- Section 2: 6 Interactive Corners -->
+    <section class="section corners-section" id="sec-corners">
+      <div class="corners-intro">
+        <h2 class="section-heading">Уголки оранжереи</h2>
+        <p class="section-lead">Нажми на любой светящийся бутон в саду или выбери уголок ниже — камера подлетит ближе и откроет маленькую записку для тебя.</p>
+        <div class="corners-pills" id="cornersPills"></div>
+      </div>
+    </section>
+
+    <!-- Section 3: Little Details -->
+    <section class="section details-section" id="sec-details">
+      <div class="details-header">
+        <h2 class="section-heading">Маленькие детали, за которые я тебя люблю</h2>
+        <p class="section-lead" style="margin-bottom:0;">В каждом утре рядом с тобой есть тихое чудо, которое хочется беречь.</p>
+      </div>
+      <div class="details-grid">
+        <article class="detail-card" data-tilt>
+          <h3 class="detail-card-title">Твой смех</h3>
+          <p class="detail-card-text">Он звучит так живо и солнечно, что любая усталость растворяется за секунду. Когда ты смеёшься, кажется, что даже воздух вокруг становится теплее.</p>
+        </article>
+        <article class="detail-card" data-tilt>
+          <h3 class="detail-card-title">Твой взгляд</h3>
+          <p class="detail-card-text">В твоих глазах всегда столько глубины, нежности и тихого света. Один твой взгляд умеет сказать больше, чем сотни длинных фраз.</p>
+        </article>
+        <article class="detail-card" data-tilt>
+          <h3 class="detail-card-title">Твоя забота</h3>
+          <p class="detail-card-text">В мелочах, в тёплых словах, в том, как ты замечаешь настроение без лишних объяснений. С тобой рядом чувствуешь себя дома в любой точке мира.</p>
+        </article>
+        <article class="detail-card" data-tilt>
+          <h3 class="detail-card-title">Как рядом с тобой всё расцветает</h3>
+          <p class="detail-card-text">Обычный день превращается в тёплое воспоминание, а самые простые минуты становятся драгоценными — просто потому, что в них есть ты.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Section 4: Evening Light & Finale -->
+    <section class="section finale-section" id="sec-finale">
+      <div class="finale-panel">
+        <h2 class="section-heading">Вечерний свет и желание</h2>
+        <p class="section-lead">Пусть в этой оранжерее никогда не гаснет рассветное тепло. Зажги огни, когда захочешь увидеть, как сад оживает для тебя.</p>
+        <button type="button" class="cta-primary" id="igniteLightsBtn">
+          <span>Зажечь тёплые огни и пустить лепестки</span>
+        </button>
+
+        <div class="finale-confession" id="finaleConfession">
+          <p class="confession-quote">«Я люблю тебя, Хадия — сегодня, завтра и в каждом нашем рассвете»</p>
+          <p class="confession-body">Спасибо тебе за свет, за нежность, за твою улыбку и за то, что ты есть в моей жизни. Пусть этот маленький стеклянный сад всегда напоминает тебе, как сильно ты любима, моя родная.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Libraries via CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <script src="https://unpkg.com/lenis@1.1.13/dist/lenis.min.js"></script>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const isMobile = window.innerWidth < 768 || /Mobi|Android/i.test(navigator.userAgent);
+
+      /* =========================================================================
+         1. HOTSPOT DATA (6 Interactive 3D Spots in the Conservatory)
+      ========================================================================= */
+      const HOTSPOTS = [
+        {
+          id: 'blossom',
+          label: 'Цветущая ветвь',
+          nickname: 'жаным',
+          title: 'Первые лепестки рассвета',
+          message: 'Жаным, как эти нежные лепестки тянутся к первому утреннему солнцу, так и все мои мысли всегда тянутся к тебе. Ты — самое красивое, что случалось в моей жизни.',
+          pos: new THREE.Vector3(-3.3, 3.1, 3.2),
+          camPos: new THREE.Vector3(-0.9, 2.7, 5.9),
+          lookAt: new THREE.Vector3(-3.3, 2.9, 3.0)
+        },
+        {
+          id: 'lantern',
+          label: 'Тёплый фонарик',
+          nickname: 'любимая',
+          title: 'Огонёк, который не гаснет',
+          message: 'Любимая, даже в самый пасмурный день ты умеешь зажечь внутри тихий тёплый свет. Рядом с тобой всегда спокойно, уютно и ничего не страшно.',
+          pos: new THREE.Vector3(2.4, 4.1, 0.2),
+          camPos: new THREE.Vector3(0.4, 3.3, 3.3),
+          lookAt: new THREE.Vector3(2.4, 4.0, 0.2)
+        },
+        {
+          id: 'fountain',
+          label: 'Водная гладь',
+          nickname: 'симпапулька',
+          title: 'Зеркало тихого утра',
+          message: 'Симпапулька, смотри, как мягко играет свет на воде — точно так же моё сердце замирает каждый раз, когда ты улыбаешься или смотришь на меня с хитрой искоркой.',
+          pos: new THREE.Vector3(0.0, 1.35, -3.5),
+          camPos: new THREE.Vector3(2.1, 2.25, -0.8),
+          lookAt: new THREE.Vector3(0.0, 1.0, -3.5)
+        },
+        {
+          id: 'arch',
+          label: 'Резная арка',
+          nickname: 'любимка',
+          title: 'Под сводами оранжереи',
+          message: 'Любимка, мне хочется строить с тобой вот такие же тёплые и красивые миры — где много воздуха, цветов, нежности и наших общих мечтаний.',
+          pos: new THREE.Vector3(0.0, 4.6, -7.2),
+          camPos: new THREE.Vector3(0.0, 2.4, -2.5),
+          lookAt: new THREE.Vector3(0.0, 3.8, -7.2)
+        },
+        {
+          id: 'bench',
+          label: 'Скамья в тени листвы',
+          nickname: 'көтенім',
+          title: 'Уединённый уголок',
+          message: 'Көтенім, здесь так хочется сесть рядом, обнять тебя крепко-крепко и просто молчать, слушая, как шелестят листья и никуда не спешит время.',
+          pos: new THREE.Vector3(-3.3, 1.45, -10.8),
+          camPos: new THREE.Vector3(-0.7, 2.0, -8.3),
+          lookAt: new THREE.Vector3(-3.3, 1.25, -10.8)
+        },
+        {
+          id: 'sunbeam',
+          label: 'Солнечный луч',
+          nickname: 'какашечка 🤎',
+          title: 'Самый тёплый лучик',
+          message: 'Какашечка 🤎, ты моё главное чудо и мой самый любимый человек на свете. Спасибо, что позволяешь мне любить тебя, смешить тебя и беречь каждый твой день.',
+          pos: new THREE.Vector3(2.8, 2.4, -13.5),
+          camPos: new THREE.Vector3(0.4, 2.2, -10.2),
+          lookAt: new THREE.Vector3(2.8, 2.1, -13.5)
+        }
+      ];
+
+      /* =========================================================================
+         2. THREE.JS SCENE, RENDERER & ATMOSPHERE
+      ========================================================================= */
+      const canvas = document.getElementById('garden-canvas');
+      const renderer = new THREE.WebGLRenderer({
+        canvas,
+        antialias: !isMobile,
+        powerPreference: 'high-performance'
+      });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.12;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0f1d17);
+      scene.fog = new THREE.FogExp2(0x13241c, 0.025);
+
+      const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 90);
+      camera.position.set(0, 2.5, 13.5);
+
+      /* Helper: Soft radial glow canvas texture */
+      function createRadialTexture(innerColor, midColor, outerColor, size = 128) {
+        const c = document.createElement('canvas');
+        c.width = c.height = size;
+        const ctx = c.getContext('2d');
+        const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+        g.addColorStop(0, innerColor);
+        g.addColorStop(0.45, midColor);
+        g.addColorStop(1, outerColor);
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, size, size);
+        const tex = new THREE.CanvasTexture(c);
+        tex.needsUpdate = true;
+        return tex;
+      }
+
+      const glowTex = createRadialTexture('rgba(255,244,224,1)', 'rgba(242,186,120,0.48)', 'rgba(229,161,88,0)');
+      const pollenTex = createRadialTexture('rgba(255,240,210,0.95)', 'rgba(242,198,160,0.45)', 'rgba(242,198,160,0)');
+
+      /* =========================================================================
+         3. LIGHTING & DAWN SKY
+      ========================================================================= */
+      const hemiLight = new THREE.HemisphereLight(0xffdfc2, 0x16291f, 0.9);
+      scene.add(hemiLight);
+
+      const sunLight = new THREE.DirectionalLight(0xffcfa0, 1.9);
+      sunLight.position.set(14, 12, -16);
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.width = isMobile ? 1024 : 2048;
+      sunLight.shadow.mapSize.height = isMobile ? 1024 : 2048;
+      sunLight.shadow.camera.near = 1;
+      sunLight.shadow.camera.far = 55;
+      sunLight.shadow.camera.left = -16;
+      sunLight.shadow.camera.right = 16;
+      sunLight.shadow.camera.top = 16;
+      sunLight.shadow.camera.bottom = -16;
+      sunLight.shadow.bias = -0.0008;
+      scene.add(sunLight);
+
+      const rimLight = new THREE.DirectionalLight(0xf0a875, 0.65);
+      rimLight.position.set(-10, 6, 12);
+      scene.add(rimLight);
+
+      /* Dawn Sun Disc in the far distance */
+      const sunDiscMat = new THREE.SpriteMaterial({
+        map: glowTex,
+        color: 0xffd7ad,
+        transparent: true,
+        opacity: 0.72,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const sunDisc = new THREE.Sprite(sunDiscMat);
+      sunDisc.position.set(12, 8.5, -34);
+      sunDisc.scale.set(22, 22, 1);
+      scene.add(sunDisc);
+
+      /* Soft Volumetric-style Dawn Light Shafts */
+      const shaftCanvas = document.createElement('canvas');
+      shaftCanvas.width = 128;
+      shaftCanvas.height = 256;
+      const sCtx = shaftCanvas.getContext('2d');
+      const sGrad = sCtx.createLinearGradient(0, 0, 0, 256);
+      sGrad.addColorStop(0, 'rgba(255, 224, 185, 0.24)');
+      sGrad.addColorStop(0.6, 'rgba(242, 198, 160, 0.08)');
+      sGrad.addColorStop(1, 'rgba(242, 198, 160, 0)');
+      sCtx.fillStyle = sGrad;
+      sCtx.fillRect(0, 0, 128, 256);
+      const shaftTex = new THREE.CanvasTexture(shaftCanvas);
+
+      const shaftMat = new THREE.MeshBasicMaterial({
+        map: shaftTex,
+        transparent: true,
+        opacity: 0.55,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+
+      const shaftGeo = new THREE.PlaneGeometry(4.5, 16);
+      const shaftPositions = [
+        [2.2, 5.2, -13.5, 0.35],
+        [-1.8, 5.6, -5.0, 0.32],
+        [2.5, 5.4, 2.5, 0.34]
+      ];
+      const lightShafts = [];
+      shaftPositions.forEach(([x, y, z, rotZ]) => {
+        const mesh = new THREE.Mesh(shaftGeo, shaftMat);
+        mesh.position.set(x, y, z);
+        mesh.rotation.z = rotZ;
+        mesh.rotation.y = -0.35;
+        scene.add(mesh);
+        lightShafts.push(mesh);
+      });
+
+      /* =========================================================================
+         4. SHARED MATERIALS
+      ========================================================================= */
+      const matBronze = new THREE.MeshStandardMaterial({
+        color: 0x3a2e25,
+        roughness: 0.48,
+        metalness: 0.65
+      });
+
+      const matGlass = new THREE.MeshPhysicalMaterial({
+        color: 0xddebe2,
+        transparent: true,
+        opacity: 0.12,
+        roughness: 0.12,
+        metalness: 0.05,
+        reflectivity: 0.9,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+
+      const matStone = new THREE.MeshStandardMaterial({
+        color: 0x6b675f,
+        roughness: 0.88,
+        metalness: 0.05
+      });
+
+      const matWood = new THREE.MeshStandardMaterial({
+        color: 0x6e4f38,
+        roughness: 0.78,
+        metalness: 0.05
+      });
+
+      const matMossGround = new THREE.MeshStandardMaterial({
+        color: 0x1a3023,
+        roughness: 0.96,
+        metalness: 0.0
+      });
+
+      const matBark = new THREE.MeshStandardMaterial({
+        color: 0x453226,
+        roughness: 0.9,
+        metalness: 0.02
+      });
+
+      /* =========================================================================
+         5. CONSERVATORY ARCHITECTURE (Arches, Glass Dome, Pathway)
+      ========================================================================= */
+      const gardenGroup = new THREE.Group();
+      scene.add(gardenGroup);
+
+      /* Ground Soil / Moss Bed */
+      const groundGeo = new THREE.PlaneGeometry(46, 56);
+      const ground = new THREE.Mesh(groundGeo, matMossGround);
+      ground.rotation.x = -Math.PI / 2;
+      ground.position.set(0, 0, -4);
+      ground.receiveShadow = true;
+      gardenGroup.add(ground);
+
+      /* Central Wooden & Stone Pathway */
+      const plankGeo = new THREE.BoxGeometry(2.7, 0.08, 0.48);
+      for (let z = 14; z >= -20; z -= 0.56) {
+        const plank = new THREE.Mesh(plankGeo, matWood);
+        plank.position.set((Math.sin(z * 0.4) * 0.03), 0.04, z);
+        plank.rotation.y = (Math.sin(z * 1.7) * 0.015);
+        plank.receiveShadow = true;
+        plank.castShadow = true;
+        gardenGroup.add(plank);
+      }
+
+      /* Stone Curbs bordering the path */
+      const curbGeo = new THREE.BoxGeometry(0.24, 0.16, 36);
+      [-1.52, 1.52].forEach(x => {
+        const curb = new THREE.Mesh(curbGeo, matStone);
+        curb.position.set(x, 0.08, -3);
+        curb.receiveShadow = true;
+        curb.castShadow = true;
+        gardenGroup.add(curb);
+      });
+
+      /* Glass Conservatory Arched Ribs & Side Columns */
+      const archRadius = 7.4;
+      const wallHeight = 2.6;
+      const archGeo = new THREE.TorusGeometry(archRadius, 0.085, 10, 40, Math.PI);
+      const colGeo = new THREE.CylinderGeometry(0.085, 0.1, wallHeight, 10);
+      const zRibs = [12, 6, 0, -6, -12, -18, -24];
+
+      zRibs.forEach((zPos, idx) => {
+        const arch = new THREE.Mesh(archGeo, matBronze);
+        arch.position.set(0, wallHeight, zPos);
+        arch.castShadow = true;
+        gardenGroup.add(arch);
+
+        [-archRadius, archRadius].forEach(xPos => {
+          const col = new THREE.Mesh(colGeo, matBronze);
+          col.position.set(xPos, wallHeight / 2, zPos);
+          col.castShadow = true;
+          gardenGroup.add(col);
+        });
+
+        /* Inner decorative carved arch at z = -7.2 (Hotspot 4) */
+        if (idx === 3) {
+          const innerArchGeo = new THREE.TorusGeometry(3.1, 0.07, 10, 32, Math.PI);
+          const innerArch = new THREE.Mesh(innerArchGeo, matBronze);
+          innerArch.position.set(0, 2.2, -7.2);
+          innerArch.castShadow = true;
+          gardenGroup.add(innerArch);
+
+          [-3.1, 3.1].forEach(ix => {
+            const p = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 2.2, 8), matBronze);
+            p.position.set(ix, 1.1, -7.2);
+            p.castShadow = true;
+            gardenGroup.add(p);
+          });
+        }
+      });
+
+      /* Horizontal Purlins & Glass Barrel Vault */
+      const purlinGeo = new THREE.CylinderGeometry(0.04, 0.04, 36, 8);
+      const purlinAngles = [0.22, 0.55, 0.9, Math.PI / 2, Math.PI - 0.9, Math.PI - 0.55, Math.PI - 0.22];
+      purlinAngles.forEach(ang => {
+        const px = Math.cos(ang) * archRadius;
+        const py = wallHeight + Math.sin(ang) * archRadius;
+        const purlin = new THREE.Mesh(purlinGeo, matBronze);
+        purlin.rotation.x = Math.PI / 2;
+        purlin.position.set(px, py, -6);
+        gardenGroup.add(purlin);
+      });
+
+      const glassVaultGeo = new THREE.CylinderGeometry(archRadius - 0.03, archRadius - 0.03, 36, 32, 1, true, 0, Math.PI);
+      const glassVault = new THREE.Mesh(glassVaultGeo, matGlass);
+      glassVault.rotation.z = Math.PI / 2;
+      glassVault.rotation.y = Math.PI / 2;
+      glassVault.position.set(0, wallHeight, -6);
+      gardenGroup.add(glassVault);
+
+      /* Side Glass Walls */
+      const sideWallGeo = new THREE.PlaneGeometry(36, wallHeight);
+      [-archRadius, archRadius].forEach(xPos => {
+        const wall = new THREE.Mesh(sideWallGeo, matGlass);
+        wall.rotation.y = Math.PI / 2;
+        wall.position.set(xPos, wallHeight / 2, -6);
+        gardenGroup.add(wall);
+      });
+
+      /* =========================================================================
+         6. DECORATIVE FOUNTAIN / WATER BASIN (Hotspot 3)
+      ========================================================================= */
+      const fountainGroup = new THREE.Group();
+      fountainGroup.position.set(0, 0, -3.5);
+      gardenGroup.add(fountainGroup);
+
+      const basinOuter = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.9, 0.52, 28), matStone);
+      basinOuter.position.y = 0.26;
+      basinOuter.castShadow = true;
+      basinOuter.receiveShadow = true;
+      fountainGroup.add(basinOuter);
+
+      const basinInner = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 0.54, 28), matMossGround);
+      basinInner.position.y = 0.26;
+      fountainGroup.add(basinInner);
+
+      const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.36, 1.15, 16), matStone);
+      pedestal.position.y = 0.72;
+      pedestal.castShadow = true;
+      fountainGroup.add(pedestal);
+
+      const topBowl = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.25, 0.26, 20), matStone);
+      topBowl.position.y = 1.25;
+      topBowl.castShadow = true;
+      fountainGroup.add(topBowl);
+
+      const waterMat = new THREE.MeshPhysicalMaterial({
+        color: 0x3b6e6c,
+        roughness: 0.08,
+        metalness: 0.15,
+        transparent: true,
+        opacity: 0.82
+      });
+      const waterSurface = new THREE.Mesh(new THREE.CircleGeometry(1.48, 32), waterMat);
+      waterSurface.rotation.x = -Math.PI / 2;
+      waterSurface.position.y = 0.48;
+      fountainGroup.add(waterSurface);
+
+      /* =========================================================================
+         7. SECLUDED TEAK & WROUGHT-IRON BENCH (Hotspot 5)
+      ========================================================================= */
+      const benchGroup = new THREE.Group();
+      benchGroup.position.set(-3.3, 0, -10.8);
+      benchGroup.rotation.y = 0.52;
+      gardenGroup.add(benchGroup);
+
+      const benchSeat = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.08, 0.62), matWood);
+      benchSeat.position.y = 0.52;
+      benchSeat.castShadow = true;
+      benchSeat.receiveShadow = true;
+      benchGroup.add(benchSeat);
+
+      const benchBack = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.52, 0.07), matWood);
+      benchBack.position.set(0, 0.88, -0.26);
+      benchBack.rotation.x = -0.15;
+      benchBack.castShadow = true;
+      benchGroup.add(benchBack);
+
+      [-0.88, 0.88].forEach(bx => {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.52, 0.56), matBronze);
+        leg.position.set(bx, 0.26, 0);
+        leg.castShadow = true;
+        benchGroup.add(leg);
+
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.28, 0.56), matBronze);
+        arm.position.set(bx, 0.66, 0);
+        benchGroup.add(arm);
+      });
+
+      /* =========================================================================
+         8. BOTANICAL TREES, INSTANCED LEAVES & BLOSSOMS
+      ========================================================================= */
+      const leafPositions = [];
+      const blossomPositions = [];
+
+      function addFloweringTree(x, z, scale = 1, seed = 1) {
+        const tree = new THREE.Group();
+        tree.position.set(x, 0, z);
+        gardenGroup.add(tree);
+
+        const trunkH = 3.2 * scale;
+        const trunk = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.14 * scale, 0.26 * scale, trunkH, 9),
+          matBark
+        );
+        trunk.position.y = trunkH / 2;
+        trunk.rotation.z = Math.sin(seed) * 0.08;
+        trunk.castShadow = true;
+        tree.add(trunk);
+
+        const branchCount = 5;
+        for (let b = 0; b < branchCount; b++) {
+          const ang = (b / branchCount) * Math.PI * 2 + seed;
+          const bLen = (1.6 + (b % 2) * 0.5) * scale;
+          const branch = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.045 * scale, 0.1 * scale, bLen, 7),
+            matBark
+          );
+          const tilt = 0.55 + (b % 3) * 0.14;
+          branch.position.set(
+            Math.cos(ang) * bLen * 0.35,
+            trunkH * 0.85 + Math.cos(tilt) * bLen * 0.35,
+            Math.sin(ang) * bLen * 0.35
+          );
+          branch.rotation.z = -Math.cos(ang) * tilt;
+          branch.rotation.x = Math.sin(ang) * tilt;
+          branch.castShadow = true;
+          tree.add(branch);
+
+          /* Canopy tip world coordinates for instanced foliage & flowers */
+          const tipX = x + Math.cos(ang) * bLen * 0.82;
+          const tipY = trunkH * 0.92 + Math.cos(tilt) * bLen * 0.72;
+          const tipZ = z + Math.sin(ang) * bLen * 0.82;
+
+          for (let k = 0; k < 24; k++) {
+            const r = (0.35 + ((k * 17) % 10) * 0.08) * scale;
+            const theta = k * 2.399 + seed;
+            const phi = ((k % 7) / 7) * Math.PI - Math.PI / 2;
+            const lx = tipX + Math.cos(theta) * Math.cos(phi) * r;
+            const ly = tipY + Math.sin(phi) * r * 0.65;
+            const lz = tipZ + Math.sin(theta) * Math.cos(phi) * r;
+
+            if (k % 3 === 0) {
+              blossomPositions.push({ x: lx, y: ly, z: lz, s: (0.14 + (k % 4) * 0.03) * scale, r: theta });
+            } else {
+              leafPositions.push({ x: lx, y: ly, z: lz, s: (0.16 + (k % 3) * 0.04) * scale, r: theta });
+            }
+          }
+        }
+      }
+
+      /* Place lush trees along the conservatory sides */
+      addFloweringTree(-3.8, 3.4, 1.05, 0.4);
+      addFloweringTree(4.3, 4.8, 0.95, 1.7);
+      addFloweringTree(-4.6, -2.5, 1.15, 2.3);
+      addFloweringTree(4.5, -5.2, 1.1, 3.1);
+      addFloweringTree(-4.2, -10.4, 1.12, 4.2);
+      addFloweringTree(4.1, -13.2, 1.08, 5.0);
+      addFloweringTree(-2.8, -17.5, 1.2, 1.1);
+      addFloweringTree(3.0, -18.2, 1.15, 2.8);
+
+      /* Low garden ferns & shrubs along the border */
+      for (let z = 12; z >= -18; z -= 1.6) {
+        [-2.2, 2.2, -5.4, 5.4].forEach((bx, bi) => {
+          for (let f = 0; f < 5; f++) {
+            leafPositions.push({
+              x: bx + Math.sin(z + f) * 0.55,
+              y: 0.25 + (f % 3) * 0.16,
+              z: z + Math.cos(f * 2 + bi) * 0.45,
+              s: 0.22 + (f % 2) * 0.08,
+              r: f * 1.1 + z
+            });
+          }
+        });
+      }
+
+      /* Build InstancedMesh for Leaves */
+      const leafGeo = new THREE.DodecahedronGeometry(1, 0);
+      const leafMat = new THREE.MeshStandardMaterial({
+        color: 0x355e42,
+        roughness: 0.72,
+        metalness: 0.02
+      });
+      const leafInst = new THREE.InstancedMesh(leafGeo, leafMat, leafPositions.length);
+      leafInst.castShadow = true;
+      leafInst.receiveShadow = true;
+
+      const dummy = new THREE.Object3D();
+      const leafColor = new THREE.Color();
+      leafPositions.forEach((p, i) => {
+        dummy.position.set(p.x, p.y, p.z);
+        dummy.rotation.set(p.r * 0.5, p.r, p.r * 0.3);
+        dummy.scale.set(p.s * 1.3, p.s * 0.55, p.s * 0.9);
+        dummy.updateMatrix();
+        leafInst.setMatrixAt(i, dummy.matrix);
+        leafColor.setHSL(0.38 + (i % 5) * 0.012, 0.34, 0.22 + (i % 4) * 0.035);
+        leafInst.setColorAt(i, leafColor);
+      });
+      leafInst.instanceMatrix.needsUpdate = true;
+      if (leafInst.instanceColor) leafInst.instanceColor.needsUpdate = true;
+      gardenGroup.add(leafInst);
+
+      /* Build InstancedMesh for Blossoms (Sakura / Peony clusters) */
+      const blossomGeo = new THREE.IcosahedronGeometry(1, 1);
+      const blossomMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        roughness: 0.55,
+        metalness: 0.0,
+        emissive: 0x3d1c22,
+        emissiveIntensity: 0.22
+      });
+      const blossomInst = new THREE.InstancedMesh(blossomGeo, blossomMat, blossomPositions.length);
+      const blossomColor = new THREE.Color();
+      const blossomPalette = [0xf7d6dc, 0xf2bec8, 0xfff0e6, 0xebb1bd];
+
+      blossomPositions.forEach((p, i) => {
+        dummy.position.set(p.x, p.y, p.z);
+        dummy.rotation.set(p.r, p.r * 0.7, 0);
+        dummy.scale.setScalar(p.s);
+        dummy.updateMatrix();
+        blossomInst.setMatrixAt(i, dummy.matrix);
+        blossomColor.setHex(blossomPalette[i % blossomPalette.length]);
+        blossomInst.setColorAt(i, blossomColor);
+      });
+      blossomInst.instanceMatrix.needsUpdate = true;
+      if (blossomInst.instanceColor) blossomInst.instanceColor.needsUpdate = true;
+      gardenGroup.add(blossomInst);
+
+      /* =========================================================================
+         9. HANGING WARM LANTERNS (Hotspot 2 & Finale Illumination)
+      ========================================================================= */
+      const lanternSpecs = [
+        [-2.4, 4.3, 6.2],
+        [2.4, 4.1, 0.2],
+        [-2.4, 4.2, -5.8],
+        [2.4, 4.1, -11.5],
+        [-2.0, 4.0, -16.5],
+        [2.0, 4.0, -16.5]
+      ];
+      const lanterns = [];
+
+      const cordGeo = new THREE.CylinderGeometry(0.015, 0.015, 1.8, 6);
+      const cageGeo = new THREE.CylinderGeometry(0.18, 0.14, 0.34, 6);
+      const coreGeo = new THREE.SphereGeometry(0.11, 12, 12);
+      const coreMat = new THREE.MeshBasicMaterial({ color: 0xffdfad });
+
+      lanternSpecs.forEach(([lx, ly, lz], idx) => {
+        const lGroup = new THREE.Group();
+        lGroup.position.set(lx, ly, lz);
+        gardenGroup.add(lGroup);
+
+        const cord = new THREE.Mesh(cordGeo, matBronze);
+        cord.position.y = 0.9;
+        lGroup.add(cord);
+
+        const cap = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.14, 6), matBronze);
+        cap.position.y = 0.18;
+        lGroup.add(cap);
+
+        const cage = new THREE.Mesh(cageGeo, new THREE.MeshStandardMaterial({
+          color: 0x3a2e25,
+          wireframe: true
+        }));
+        lGroup.add(cage);
+
+        const core = new THREE.Mesh(coreGeo, coreMat);
+        lGroup.add(core);
+
+        const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: glowTex,
+          color: 0xffc880,
+          transparent: true,
+          opacity: 0.45,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        }));
+        halo.scale.set(1.5, 1.5, 1);
+        lGroup.add(halo);
+
+        /* Add real PointLight to alternating lanterns to keep shader cost optimal */
+        let pLight = null;
+        if (idx % 2 === 0 || idx === 1) {
+          pLight = new THREE.PointLight(0xffb86c, 0.85, 11, 1.8);
+          lGroup.add(pLight);
+        }
+
+        lanterns.push({ group: lGroup, halo, pLight, baseY: ly, phase: idx * 1.3 });
+      });
+
+      /* =========================================================================
+         10. FLOATING PETALS (InstancedMesh) & GOLDEN POLLEN (Points)
+      ========================================================================= */
+      const PETAL_COUNT = isMobile ? 160 : 280;
+      const petalGeo = new THREE.PlaneGeometry(0.11, 0.075, 1, 1);
+      const petalMat = new THREE.MeshBasicMaterial({
+        color: 0xf7d2d9,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.88
+      });
+      const petalMesh = new THREE.InstancedMesh(petalGeo, petalMat, PETAL_COUNT);
+      scene.add(petalMesh);
+
+      const petalData = [];
+      for (let i = 0; i < PETAL_COUNT; i++) {
+        petalData.push({
+          x: (Math.random() - 0.5) * 14,
+          y: Math.random() * 8 + 0.3,
+          z: Math.random() * 34 - 20,
+          speedY: 0.18 + Math.random() * 0.25,
+          swaySpeed: 0.8 + Math.random() * 1.2,
+          swayAmp: 0.3 + Math.random() * 0.5,
+          rotSpeedX: (Math.random() - 0.5) * 1.5,
+          rotSpeedY: (Math.random() - 0.5) * 1.8,
+          phase: Math.random() * Math.PI * 2,
+          scale: 0.75 + Math.random() * 0.75
+        });
+      }
+
+      const POLLEN_COUNT = isMobile ? 260 : 480;
+      const pollenGeo = new THREE.BufferGeometry();
+      const pollenPos = new Float32Array(POLLEN_COUNT * 3);
+      const pollenPhase = new Float32Array(POLLEN_COUNT);
+      for (let i = 0; i < POLLEN_COUNT; i++) {
+        pollenPos[i * 3] = (Math.random() - 0.5) * 14;
+        pollenPos[i * 3 + 1] = Math.random() * 7.5 + 0.2;
+        pollenPos[i * 3 + 2] = Math.random() * 35 - 20;
+        pollenPhase[i] = Math.random() * Math.PI * 2;
+      }
+      pollenGeo.setAttribute('position', new THREE.BufferAttribute(pollenPos, 3));
+      const pollenMat = new THREE.PointsMaterial({
+        size: 0.16,
+        map: pollenTex,
+        color: 0xffe0b2,
+        transparent: true,
+        opacity: 0.75,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const pollenPoints = new THREE.Points(pollenGeo, pollenMat);
+      scene.add(pollenPoints);
+
+      /* =========================================================================
+         11. INTERACTIVE STATE, CAMERA RIG, SCROLL & POINTER PARALLAX
+      ========================================================================= */
+      const scrollState = { progress: 0 };
+      const pointer = { x: 0, y: 0, targetX: 0, targetY: 0 };
+      const camFocus = {
+        active: false,
+        blend: 0,
+        pos: new THREE.Vector3(),
+        look: new THREE.Vector3()
+      };
+      const sceneMood = {
+        petalBoost: 1.0,
+        lanternBoost: 1.0,
+        swirlBurst: 0.0
+      };
+
+      /* Scroll Camera Path Keyframes */
+      const camCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0.0, 2.55, 13.5),
+        new THREE.Vector3(-0.7, 2.35, 6.2),
+        new THREE.Vector3(0.8, 2.15, -0.5),
+        new THREE.Vector3(-0.6, 2.05, -7.8),
+        new THREE.Vector3(0.2, 2.25, -13.2)
+      ]);
+
+      const lookCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0.0, 2.2, 3.0),
+        new THREE.Vector3(0.0, 2.1, -2.5),
+        new THREE.Vector3(-0.3, 1.8, -7.5),
+        new THREE.Vector3(0.0, 2.0, -14.0),
+        new THREE.Vector3(0.3, 2.3, -22.0)
+      ]);
+
+      /* Pointer & Touch Parallax */
+      window.addEventListener('pointermove', (e) => {
+        pointer.targetX = (e.clientX / window.innerWidth - 0.5) * 2;
+        pointer.targetY = (e.clientY / window.innerHeight - 0.5) * 2;
+      }, { passive: true });
+
+      /* Gentle tap/click swirl in 3D */
+      canvas.addEventListener('pointerdown', () => {
+        gsap.fromTo(sceneMood, { swirlBurst: 1.2 }, { swirlBurst: 0, duration: 1.8, ease: 'power2.out' });
+      }, { passive: true });
+
+      /* Resize Handler */
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth < 768 ? 1.5 : 2));
+      });
+
+      /* =========================================================================
+         12. HOTSPOT MARKERS DOM + 3D PROJECTION
+      ========================================================================= */
+      const markersLayer = document.getElementById('markersLayer');
+      const cornersPills = document.getElementById('cornersPills');
+      const spotBackdrop = document.getElementById('spotNoteBackdrop');
+      const spotNicknameEl = document.getElementById('spotNoteNickname');
+      const spotTitleEl = document.getElementById('spotNoteTitle');
+      const spotMessageEl = document.getElementById('spotNoteMessage');
+      const btnBackGarden = document.getElementById('btnBackGarden');
+      const btnPrevSpot = document.getElementById('btnPrevSpot');
+      const btnNextSpot = document.getElementById('btnNextSpot');
+
+      let activeSpotIndex = -1;
+      const markerEls = [];
+
+      HOTSPOTS.forEach((spot, index) => {
+        /* 3D Floating Marker */
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'hotspot-marker';
+        btn.innerHTML = `<span class="hotspot-dot" aria-hidden="true"></span><span>${spot.label}</span>`;
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          focusHotspot(index);
+        });
+        markersLayer.appendChild(btn);
+        markerEls.push(btn);
+
+        /* Quick-select pill in Section 2 */
+        const pill = document.createElement('button');
+        pill.type = 'button';
+        pill.className = 'corner-pill';
+        pill.textContent = spot.label;
+        pill.addEventListener('click', () => focusHotspot(index));
+        cornersPills.appendChild(pill);
+      });
+
+      function focusHotspot(index) {
+        activeSpotIndex = index;
+        const spot = HOTSPOTS[index];
+
+        spotNicknameEl.textContent = spot.nickname;
+        spotTitleEl.textContent = spot.title;
+        spotMessageEl.textContent = spot.message;
+
+        /* Hide all markers when focused so view is clean */
+        markerEls.forEach(el => el.classList.add('is-hidden'));
+
+        camFocus.active = true;
+        gsap.to(camFocus.pos, {
+          x: spot.camPos.x,
+          y: spot.camPos.y,
+          z: spot.camPos.z,
+          duration: 1.35,
+          ease: 'power3.inOut'
+        });
+        gsap.to(camFocus.look, {
+          x: spot.lookAt.x,
+          y: spot.lookAt.y,
+          z: spot.lookAt.z,
+          duration: 1.35,
+          ease: 'power3.inOut'
+        });
+        gsap.to(camFocus, {
+          blend: 1,
+          duration: 1.1,
+          ease: 'power2.inOut'
+        });
+
+        spotBackdrop.classList.add('is-open');
+      }
+
+      function closeHotspot() {
+        activeSpotIndex = -1;
+        spotBackdrop.classList.remove('is-open');
+        gsap.to(camFocus, {
+          blend: 0,
+          duration: 1.1,
+          ease: 'power2.inOut',
+          onComplete: () => {
+            camFocus.active = false;
+            markerEls.forEach(el => el.classList.remove('is-hidden'));
+          }
+        });
+      }
+
+      btnBackGarden.addEventListener('click', closeHotspot);
+      btnPrevSpot.addEventListener('click', () => {
+        const nextIdx = (activeSpotIndex - 1 + HOTSPOTS.length) % HOTSPOTS.length;
+        focusHotspot(nextIdx);
+      });
+      btnNextSpot.addEventListener('click', () => {
+        const nextIdx = (activeSpotIndex + 1) % HOTSPOTS.length;
+        focusHotspot(nextIdx);
+      });
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && activeSpotIndex !== -1) closeHotspot();
+      });
+
+      /* =========================================================================
+         13. LENIS SMOOTH SCROLL + GSAP SCROLLTRIGGER
+      ========================================================================= */
+      gsap.registerPlugin(ScrollTrigger);
+
+      const lenis = new Lenis({
+        duration: 1.35,
+        easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+        smoothWheel: true,
+        touchMultiplier: 1.5
+      });
+
+      lenis.on('scroll', ScrollTrigger.update);
+      gsap.ticker.add((time) => {
+        lenis.raf(time * 1000);
+      });
+      gsap.ticker.lagSmoothing(0);
+
+      const progressBar = document.getElementById('scrollProgressBar');
+      ScrollTrigger.create({
+        trigger: '#uiLayer',
+        start: 'top top',
+        end: 'bottom bottom',
+        scrub: true,
+        onUpdate: (self) => {
+          scrollState.progress = self.progress;
+          progressBar.style.transform = `scaleY(${self.progress})`;
+        }
+      });
+
+      /* Hero Enter Button */
+      document.getElementById('enterGardenBtn').addEventListener('click', () => {
+        lenis.scrollTo('#sec-corners', { duration: 1.6 });
+      });
+
+      /* Staggered Entrance for Detail Cards */
+      if (!prefersReducedMotion) {
+        gsap.from('.detail-card', {
+          y: 36,
+          opacity: 0,
+          duration: 0.9,
+          stagger: 0.12,
+          ease: 'power3.out',
+          scrollTrigger: {
+            trigger: '.details-grid',
+            start: 'top 80%',
+            once: true
+          }
+        });
+      }
+
+      /* Subtle 3D Tilt on Desktop Cards */
+      if (!isMobile && !prefersReducedMotion) {
+        document.querySelectorAll('[data-tilt]').forEach((card) => {
+          card.addEventListener('pointermove', (e) => {
+            const rect = card.getBoundingClientRect();
+            const nx = (e.clientX - rect.left) / rect.width - 0.5;
+            const ny = (e.clientY - rect.top) / rect.height - 0.5;
+            card.style.transform = `rotateY(${nx * 6}deg) rotateX(${-ny * 6}deg) translateY(-4px)`;
+          });
+          card.addEventListener('pointerleave', () => {
+            card.style.transform = '';
+          });
+        });
+      }
+
+      /* =========================================================================
+         14. FINALE LIGHTS & PETAL CELEBRATION + "ONLY GARDEN" TOGGLE
+      ========================================================================= */
+      const igniteBtn = document.getElementById('igniteLightsBtn');
+      const finaleConfession = document.getElementById('finaleConfession');
+      let lightsIgnited = false;
+
+      igniteBtn.addEventListener('click', () => {
+        if (!lightsIgnited) {
+          lightsIgnited = true;
+          gsap.to(sceneMood, {
+            lanternBoost: 2.8,
+            petalBoost: 2.3,
+            swirlBurst: 1.5,
+            duration: 2.0,
+            ease: 'power2.out'
+          });
+          gsap.to(sunDiscMat, { opacity: 0.98, duration: 2.0 });
+          gsap.to(pollenMat, { opacity: 0.98, size: 0.22, duration: 1.8 });
+
+          finaleConfession.classList.add('is-revealed');
+          gsap.fromTo(finaleConfession,
+            { opacity: 0, y: 18 },
+            { opacity: 1, y: 0, duration: 1.2, ease: 'power3.out' }
+          );
+          igniteBtn.querySelector('span').textContent = 'Огни горят для тебя';
+        } else {
+          gsap.fromTo(sceneMood, { swirlBurst: 1.8 }, { swirlBurst: 0.2, duration: 2.2, ease: 'power2.out' });
+        }
+      });
+
+      const gardenOnlyBtn = document.getElementById('gardenOnlyBtn');
+      const gardenOnlyLabel = document.getElementById('gardenOnlyLabel');
+      let isGardenOnly = false;
+
+      gardenOnlyBtn.addEventListener('click', () => {
+        isGardenOnly = !isGardenOnly;
+        document.body.classList.toggle('garden-only', isGardenOnly);
+        gardenOnlyBtn.setAttribute('aria-pressed', String(isGardenOnly));
+        gardenOnlyLabel.textContent = isGardenOnly ? 'Вернуть текст' : 'Только сад';
+        if (isGardenOnly) {
+          lenis.stop();
+        } else {
+          lenis.start();
+        }
+      });
+
+      /* =========================================================================
+         15. ANIMATION LOOP
+      ========================================================================= */
+      const clock = new THREE.Clock();
+      const scrollCamPos = new THREE.Vector3();
+      const scrollLookAt = new THREE.Vector3();
+      const finalLookAt = new THREE.Vector3();
+      const projVec = new THREE.Vector3();
+      const petalDummy = new THREE.Object3D();
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.05);
+        const elapsed = clock.getElapsedTime();
+
+        /* Smooth pointer damping */
+        pointer.x += (pointer.targetX - pointer.x) * 0.05;
+        pointer.y += (pointer.targetY - pointer.y) * 0.05;
+
+        /* Camera position along scroll spline + breathing + pointer parallax */
+        const t = Math.max(0, Math.min(1, scrollState.progress));
+        camCurve.getPointAt(t, scrollCamPos);
+        lookCurve.getPointAt(t, scrollLookAt);
+
+        const breathX = prefersReducedMotion ? 0 : Math.sin(elapsed * 0.45) * 0.12;
+        const breathY = prefersReducedMotion ? 0 : Math.cos(elapsed * 0.6) * 0.08;
+
+        scrollCamPos.x += pointer.x * 0.48 + breathX;
+        scrollCamPos.y += -pointer.y * 0.24 + breathY;
+
+        /* Blend with focused hotspot camera */
+        camera.position.lerpVectors(scrollCamPos, camFocus.pos, camFocus.blend);
+        finalLookAt.lerpVectors(scrollLookAt, camFocus.look, camFocus.blend);
+        camera.lookAt(finalLookAt);
+
+        /* Lanterns sway & glow */
+        lanterns.forEach((l) => {
+          l.group.rotation.z = Math.sin(elapsed * 0.9 + l.phase) * 0.035;
+          l.group.rotation.x = Math.cos(elapsed * 0.7 + l.phase) * 0.025;
+          const flicker = 0.92 + Math.sin(elapsed * 3.1 + l.phase) * 0.08;
+          const boost = sceneMood.lanternBoost;
+          l.halo.material.opacity = Math.min(0.95, 0.45 * boost * flicker);
+          const s = 1.5 * (0.85 + 0.25 * boost);
+          l.halo.scale.set(s, s, 1);
+          if (l.pLight) {
+            l.pLight.intensity = 0.85 * boost * flicker;
+          }
+        });
+
+        /* Light shafts subtle pulse */
+        shaftMat.opacity = 0.45 + Math.sin(elapsed * 0.5) * 0.08;
+
+        /* Update Instanced Floating Petals */
+        const pBoost = sceneMood.petalBoost;
+        const swirl = sceneMood.swirlBurst;
+        for (let i = 0; i < PETAL_COUNT; i++) {
+          const p = petalData[i];
+          p.y -= p.speedY * pBoost * dt;
+          p.x += Math.sin(elapsed * p.swaySpeed + p.phase) * p.swayAmp * dt + swirl * Math.cos(p.phase) * dt * 1.4;
+          p.z += Math.cos(elapsed * 0.5 + p.phase) * 0.12 * dt + swirl * Math.sin(p.phase) * dt * 1.2;
+
+          if (p.y < 0.08) {
+            p.y = 7.8 + Math.random() * 1.5;
+            p.x = (Math.random() - 0.5) * 14;
+            p.z = Math.random() * 34 - 20;
+          }
+
+          petalDummy.position.set(p.x, p.y, p.z);
+          petalDummy.rotation.set(
+            elapsed * p.rotSpeedX + p.phase,
+            elapsed * p.rotSpeedY,
+            Math.sin(elapsed + p.phase) * 0.6
+          );
+          petalDummy.scale.setScalar(p.scale);
+          petalDummy.updateMatrix();
+          petalMesh.setMatrixAt(i, petalDummy.matrix);
+        }
+        petalMesh.instanceMatrix.needsUpdate = true;
+
+        /* Update Golden Pollen Motes */
+        const posAttr = pollenGeo.attributes.position;
+        for (let i = 0; i < POLLEN_COUNT; i++) {
+          let py = posAttr.getY(i) + dt * 0.14 * pBoost;
+          let px = posAttr.getX(i) + Math.sin(elapsed * 0.6 + pollenPhase[i]) * dt * 0.15;
+          if (py > 8.0) py = 0.25;
+          posAttr.setXY(i, px, py);
+        }
+        posAttr.needsUpdate = true;
+
+        /* Project 3D Hotspots to Screen Overlay */
+        if (activeSpotIndex === -1 && !isGardenOnly) {
+          const w = window.innerWidth;
+          const h = window.innerHeight;
+          HOTSPOTS.forEach((spot, idx) => {
+            const el = markerEls[idx];
+            projVec.copy(spot.pos).project(camera);
+
+            const inFront = projVec.z > -1 && projVec.z < 1;
+            const sx = (projVec.x * 0.5 + 0.5) * w;
+            const sy = (-projVec.y * 0.5 + 0.5) * h;
+
+            if (inFront && sx > 36 && sx < w - 36 && sy > 70 && sy < h - 36) {
+              el.style.transform = `translate(${sx}px, ${sy}px) translate(-50%, -50%)`;
+              const dist = camera.position.distanceTo(spot.pos);
+              const vis = Math.max(0.35, Math.min(1, 1.35 - dist / 28));
+              el.style.opacity = String(vis);
+              el.style.pointerEvents = 'auto';
+            } else {
+              el.style.opacity = '0';
+              el.style.pointerEvents = 'none';
+            }
+          });
+        }
+
+        renderer.render(scene, camera);
+      }
+
+      animate();
+    })();
+  </script>
+</body>
+</html>
